@@ -11,6 +11,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.pabloperez.crm.shared.error.BusinessRuleException;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,5 +64,28 @@ class UserRepositoryAdapterTest {
 
         assertThat(userRepository.findByEmail(email)).isEmpty();
         assertThat(userRepository.existsByEmail(email)).isFalse();
+    }
+
+    @Test
+    void rejectsDuplicateEmailAfterNormalization() {
+        User first = User.create(
+                "sales@example.com",
+                "first-hash",
+                Role.SALES,
+                null
+        );
+
+        User duplicate = User.create(
+                "  Sales@Example.COM  ",
+                "second-hash",
+                Role.MANAGER,
+                null
+        );
+
+        userRepository.save(first);
+
+        assertThatThrownBy(() -> userRepository.save(duplicate))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Email is already registered");
     }
 }
