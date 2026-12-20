@@ -18,9 +18,7 @@ public final class User {
     private User(UUID id, String email, String passwordHash, Role role,
                  boolean active, UUID managerId) {
         this.id = Objects.requireNonNull(id, "id is required");
-        this.email = requireText(email, "email is required")
-                .strip()
-                .toLowerCase(Locale.ROOT);
+        this.email = normalizeEmail(email);
         this.passwordHash = requireText(passwordHash, "passwordHash is required");
         this.role = Objects.requireNonNull(role, "role is required");
 
@@ -40,6 +38,12 @@ public final class User {
     public static User restore(UUID id, String email, String passwordHash, Role role,
                                boolean active, UUID managerId) {
         return new User(id, email, passwordHash, role, active, managerId);
+    }
+
+    public static String normalizeEmail(String email) {
+        return requireText(email, "email is required")
+                .strip()
+                .toLowerCase(Locale.ROOT);
     }
 
     private static String requireText(String value, String message) {
