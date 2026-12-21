@@ -11,7 +11,7 @@ Backend for a B2B CRM that lets a sales team manage customers (companies), their
 - Spring Data JPA (Hibernate) + PostgreSQL 16, managed with Flyway migrations
 - Spring Data MongoDB (MongoDB 7) for activities and audit events
 - springdoc-openapi (Swagger UI), Actuator
-- Maven, Docker Compose, Testcontainers, JUnit 5, Mockito
+- Maven, Docker Compose, Testcontainers, JUnit Jupiter, Mockito
 
 ## Architecture
 
