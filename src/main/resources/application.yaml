@@ -1,4 +1,7 @@
 spring:
+  config:
+    import: "optional:file:./.env[.properties]"
+
   application:
     name: crm
   datasource:
@@ -25,3 +28,8 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+
+app:
+  jwt:
+    secret-base64: ${JWT_SECRET_BASE64}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}

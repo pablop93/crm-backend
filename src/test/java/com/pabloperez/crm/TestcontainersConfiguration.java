@@ -6,9 +6,12 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.mongodb.MongoDBContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 
+import java.security.SecureRandom;
+import java.util.Base64;
 @TestConfiguration(proxyBeanMethods = false)
-class TestcontainersConfiguration {
+public class TestcontainersConfiguration {
 
 	@Bean
 	@ServiceConnection
@@ -20,6 +23,19 @@ class TestcontainersConfiguration {
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {
 		return new PostgreSQLContainer(DockerImageName.parse("postgres:16"));
+	}
+
+	@Bean
+	DynamicPropertyRegistrar jwtTestProperties() {
+		byte[] key = new byte[32];
+		new SecureRandom().nextBytes(key);
+
+		String secret = Base64.getEncoder().encodeToString(key);
+
+		return registry -> {
+			registry.add("app.jwt.secret-base64", () -> secret);
+			registry.add("app.jwt.expiration-minutes", () -> "60");
+		};
 	}
 
 }
