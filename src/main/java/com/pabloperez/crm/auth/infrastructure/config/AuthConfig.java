@@ -19,6 +19,16 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
 
+import com.pabloperez.crm.auth.domain.Role;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+
+import java.util.Arrays;
+import java.util.UUID;
+
 @Configuration(proxyBeanMethods = false)
 public class AuthConfig {
 
@@ -53,8 +63,32 @@ public class AuthConfig {
     }
 
     @Bean
+    JwtDecoder jwtDecoder(SecretKey jwtSigningKey, Clock jwtClock) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSigningKey)
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+
+        JwtTimestampValidator timestamps = new JwtTimestampValidator(Duration.ZERO);
+        timestamps.setClock(jwtClock);
+        timestamps.setAllowEmptyExpiryClaim(false);
+
+        JwtClaimValidator<Object> subject =
+                new JwtClaimValidator<>("sub", AuthConfig::isValidUserId);
+
+        JwtClaimValidator<Object> role =
+                new JwtClaimValidator<>("role", AuthConfig::isValidRole);
+
+        decoder.setJwtValidator(
+                JwtValidators.createDefaultWithValidators(timestamps, subject, role)
+        );
+
+        return decoder;
+    }
+
+    @Bean
     AccessTokenIssuer accessTokenIssuer(
             JwtEncoder encoder,
+            Clock jwtClock,
             @Value("${app.jwt.expiration-minutes}") long minutes) {
 
         if (minutes <= 0) {
@@ -65,7 +99,7 @@ public class AuthConfig {
 
         return new JwtTokenIssuer(
                 encoder,
-                Clock.systemUTC(),
+                jwtClock,
                 Duration.ofMinutes(minutes)
         );
     }
@@ -81,5 +115,27 @@ public class AuthConfig {
                 passwordHasher,
                 tokenIssuer
         );
+    }
+
+    @Bean
+    Clock jwtClock() {
+        return Clock.systemUTC();
+    }
+
+    private static boolean isValidUserId(Object value) {
+        if (!(value instanceof String subject)) {
+            return false;
+        }
+
+        try {
+            return UUID.fromString(subject).toString().equalsIgnoreCase(subject);
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private static boolean isValidRole(Object value) {
+        return Arrays.stream(Role.values())
+                .anyMatch(role -> role.name().equals(value));
     }
 }
